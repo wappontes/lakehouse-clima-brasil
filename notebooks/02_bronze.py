@@ -105,3 +105,30 @@ def processar_batch(df_batch, epoch_id):
 
 n = spark.table(TABELA).filter(F.col("cidade") == CIDADE).count()
 print(f"Bronze confere OK: {n} linhas para cidade={CIDADE}")
+
+# COMMAND ----------
+
+# Batch: processa as outras 9 cidades (exceto manaus, que é o default do widget)
+cities = ["fortaleza","recife","salvador","brasilia","belo_horizonte","rio_de_janeiro","sao_paulo","curitiba","porto_alegre"]
+for c in cities:
+    globals()["CIDADE"] = c
+    LANDING_c    = f"/Volumes/clima_brasil/bronze/landing/openmeteo/cidade={c}"
+    CHECKPOINT_c = f"/Volumes/clima_brasil/bronze/checkpoints/bronze_{c}"
+    (
+        spark.readStream
+        .format("cloudFiles")
+        .option("cloudFiles.format", "json")
+        .option("cloudFiles.schemaLocation", CHECKPOINT_c + "/schema")
+        .option("multiLine", "true")
+        .schema(schema)
+        .load(LANDING_c)
+        .writeStream
+        .foreachBatch(processar_batch)
+        .option("checkpointLocation", CHECKPOINT_c + "/checkpoint")
+        .trigger(availableNow=True)
+        .start()
+        .awaitTermination()
+    )
+    n = spark.table(TABELA).filter(f"cidade = '{c}'").count()
+    print(f"Bronze confere OK: {n} linhas para cidade={c}")
+print("TODAS AS 9 CIDADES PROCESSADAS NO BRONZE!")

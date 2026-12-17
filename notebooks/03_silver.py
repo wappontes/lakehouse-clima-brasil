@@ -77,3 +77,35 @@ delta_silver = DeltaTable.forName(spark, TABELA_SILVER)
 
 n = spark.table(TABELA_SILVER).filter(F.col("cidade") == CIDADE).count()
 print(f"Silver confere OK: {n} linhas para cidade={CIDADE}")
+
+# COMMAND ----------
+
+# Batch: processa as outras 9 cidades (exceto manaus, que é o default do widget)
+from pyspark.sql import functions as F
+from delta.tables import DeltaTable
+delta_silver = DeltaTable.forName(spark, "clima_brasil.silver.daily")
+cities = ["fortaleza","recife","salvador","brasilia","belo_horizonte","rio_de_janeiro","sao_paulo","curitiba","porto_alegre"]
+for CIDADE in cities:
+    cols = ["cidade","data","temp_max","temp_min","precipitacao_mm","latitude","longitude","_ingestao_ts"]
+    df = (
+        spark.table("clima_brasil.bronze.daily")
+        .filter(F.col("cidade") == CIDADE)
+        .select(*cols)
+        .filter(F.col("temp_max").isNotNull())
+        .filter(F.col("temp_min").isNotNull())
+        .filter(F.col("temp_max") >= F.col("temp_min"))
+        .filter(F.col("temp_max").between(-40, 60))
+        .filter(F.col("temp_min").between(-40, 60))
+        .filter(F.col("precipitacao_mm").isNull() | (F.col("precipitacao_mm") >= 0))
+        .withColumn("precipitacao_mm", F.coalesce(F.col("precipitacao_mm"), F.lit(0.0)))
+    )
+    (
+        delta_silver.alias("tg")
+        .merge(df.alias("s"), "tg.cidade = s.cidade AND tg.data = s.data")
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+    n = spark.table("clima_brasil.silver.daily").filter(F.col("cidade") == CIDADE).count()
+    print(f"{CIDADE}: Silver={n} linhas")
+print("TODAS AS 9 PROCESSADAS!")
