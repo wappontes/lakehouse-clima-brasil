@@ -74,7 +74,7 @@ Só o verão 2023 (dez/2023 a fev/2024) é completo, então a comparação entre
 
 ## Dashboard (extra)
 
-`dashboard_verao_brasil.lvdash.json` é o export do dashboard AI/BI publicado no workspace: dois datasets (`verao_temperatura` e `verao_chuva`, das tabelas Gold), dois gráficos de barras e duas tabelas de ranking. Atenção: as queries do dashboard comparam os dois últimos anos-verão (2023 e 2024), e o verão 2024 tem só dezembro. Para uma comparação justa, filtre `qtd_dias >= 90`, como fazem os rankings do `04_gold.sql`.
+`dashboard_verao_brasil.lvdash.json` é o export do dashboard AI/BI publicado no workspace: dois datasets (`verao_temperatura` e `verao_chuva`, das tabelas Gold), dois gráficos de barras e duas tabelas de ranking. As queries usam só verões completos (`qtd_dias >= 90`), como os rankings do `04_gold.sql`, então hoje o dashboard mostra o verão 2023.
 
 ## Limitações
 

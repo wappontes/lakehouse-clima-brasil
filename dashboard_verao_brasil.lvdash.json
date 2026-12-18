@@ -2,9 +2,9 @@
   "datasets": [
     {
       "name": "verao_chuva",
-      "displayName": "Verão – Chuva (top 10 cidades, últimos 2 anos)",
+      "displayName": "Verão – Chuva (top 10 cidades, verões completos)",
       "config": {
-        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, chuva_total_mm, chuva_media_dia_mm, qtd_dias, dias_com_chuva\n  FROM clima_brasil.gold.verao_chuva\n  WHERE ano_verao >= (SELECT MAX(ano_verao) - 1 FROM clima_brasil.gold.verao_chuva)\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY SUM(chuva_total_mm) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.chuva_total_mm, u.chuva_media_dia_mm, u.qtd_dias, u.dias_com_chuva,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.chuva_total_mm DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
+        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, chuva_total_mm, chuva_media_dia_mm, qtd_dias, dias_com_chuva\n  FROM clima_brasil.gold.verao_chuva\n  WHERE qtd_dias >= 90\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY SUM(chuva_total_mm) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.chuva_total_mm, u.chuva_media_dia_mm, u.qtd_dias, u.dias_com_chuva,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.chuva_total_mm DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
         "measures": [
           {
             "displayName": "Chuva Total (mm)",
@@ -46,7 +46,7 @@
           }
         ],
         "version": "1.1",
-        "comment": "Chuva total de verão (DJF) das 10 cidades mais chuvosas do Brasil nos 2 últimos anos-verão (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
+        "comment": "Chuva total de verão (DJF) das 10 cidades mais chuvosas do Brasil nos verões completos (90 dias ou mais) (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
         "dimensions": [
           {
             "name": "cidade",
@@ -67,9 +67,9 @@
     },
     {
       "name": "verao_temperatura",
-      "displayName": "Verão – Temperatura (top 10 cidades, últimos 2 anos)",
+      "displayName": "Verão – Temperatura (top 10 cidades, verões completos)",
       "config": {
-        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, temp_max_media, temp_min_media, temp_media, qtd_dias\n  FROM clima_brasil.gold.verao_temperatura\n  WHERE ano_verao >= (SELECT MAX(ano_verao) - 1 FROM clima_brasil.gold.verao_temperatura)\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY AVG(temp_media) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.temp_max_media, u.temp_min_media, u.temp_media, u.qtd_dias,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.temp_media DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
+        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, temp_max_media, temp_min_media, temp_media, qtd_dias\n  FROM clima_brasil.gold.verao_temperatura\n  WHERE qtd_dias >= 90\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY AVG(temp_media) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.temp_max_media, u.temp_min_media, u.temp_media, u.qtd_dias,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.temp_media DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
         "measures": [
           {
             "name": "temperatura_media",
@@ -114,7 +114,7 @@
           }
         ],
         "version": "1.1",
-        "comment": "Temperatura média de verão (DJF) das 10 cidades mais quentes do Brasil nos 2 últimos anos-verão (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
+        "comment": "Temperatura média de verão (DJF) das 10 cidades mais quentes do Brasil nos verões completos (90 dias ou mais) (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
         "dimensions": [
           {
             "name": "cidade",
@@ -149,7 +149,7 @@
                 "text": {
                   "lines": [
                     "# Verões no Brasil – Cidades Mais Quentes e Chuvosas\n",
-                    "Compara os **2 últimos anos-verão** (verão = dezembro do ano N + janeiro e fevereiro do ano N+1) das cidades brasileiras. O gráfico e a tabela de temperatura mostram as **10 cidades mais quentes** (por temperatura média de verão); o de chuva, as **10 cidades mais chuvosas** (por chuva total acumulada). Em cada gráfico, as barras comparam os dois anos para a mesma cidade.\n",
+                    "Mostra os **verões completos** do período (verão = dezembro do ano N + janeiro e fevereiro do ano N+1, com 90 ou mais dias). O período de 2023-01-01 a 2024-12-31 corta dois verões, e só o verão 2023 (dez/2023 a fev/2024) é completo; os demais ficam de fora para não comparar um verão inteiro com um parcial. O gráfico e a tabela de temperatura mostram as **10 cidades mais quentes** (por temperatura média de verão); o de chuva, as **10 cidades mais chuvosas** (por chuva total acumulada).\n",
                     "\n",
                     "*Fonte: `clima_brasil.gold.verao_temperatura` e `clima_brasil.gold.verao_chuva`*"
                   ],
@@ -195,7 +195,7 @@
               "frame": {
                 "showTitle": true,
                 "title": {
-                  "value": "Top 10 Cidades Mais Quentes – Comparação entre Anos",
+                  "value": "Top 10 Cidades Mais Quentes – Verões Completos",
                   "fields": []
                 }
               },
@@ -269,7 +269,7 @@
               "frame": {
                 "showTitle": true,
                 "title": {
-                  "value": "Top 10 Cidades Mais Chuvosas – Comparação entre Anos",
+                  "value": "Top 10 Cidades Mais Chuvosas – Verões Completos",
                   "fields": []
                 }
               },
