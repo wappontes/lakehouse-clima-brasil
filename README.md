@@ -15,6 +15,21 @@
 | Job verde | `docs/images/job_run.png` |
 | Dashboard (extra) | recurso `dashboards` no `databricks.yml` + `docs/images/dashboard.png` |
 
+## Requisitos do curso e onde conferir
+
+| # | Requisito | Onde conferir |
+|---|---|---|
+| 1 | Catálogo, schemas e volume | `notebooks/00_setup.ipynb`: catálogo `clima_brasil`, schemas `bronze`, `silver`, `gold`, volumes `landing` e `checkpoints` |
+| 2 | Extração conferida | `notebooks/01_extract.py`: recebidos × datas únicas × dias esperados; pastas `openmeteo/cidade=<c>/versao=<data>/` |
+| 3 | Bronze parametrizada | `notebooks/02_bronze.py`: um notebook, widget `cidade`; landing, tabela e checkpoint saem do parâmetro |
+| 4 | Silver com contrato e MERGE | `notebooks/03_silver.py`: `CREATE TABLE` com schema e `COMMENT`, escopo com contagens, MERGE com versão, `assert afetadas_2 == 0` |
+| 5 | Data quality | `notebooks/03_silver.py` (lista `REGRAS`) e a tabela "Data quality" abaixo: 8 regras, com contagem e ação |
+| 6 | Gold | `notebooks/04_gold.sql`: 2 tabelas com `CREATE OR REPLACE` e `COMMENT`; `raise_error` confere as somas com a Silver |
+| 7 | GitHub e commits | este repositório, Git folder no Databricks, 23 commits, um por etapa |
+| 8 | Job no bundle | `databricks.yml`: parâmetros do Job e da task, `depends_on`, 22 tasks; 2 runs completos com sucesso (`docs/images/job_run.png`) |
+| 9 | README | este arquivo: pergunta, API, camadas e decisões (grão, chave, versão, escopo) |
+| 10 | Chave de API | a Open-Meteo não usa chave; o host do workspace e o e-mail ficam só no perfil da CLI e foram removidos do histórico |
+
 ## Camadas
 
 | Camada | Objeto | O que garante |
