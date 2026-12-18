@@ -1,8 +1,10 @@
 # Databricks notebook source
-# /// script
-# [tool.databricks.environment]
-# environment_version = "6"
-# ///
+# MAGIC %md
+# MAGIC # 02 · Bronze: landing → tabela Bronze (Auto Loader)
+# MAGIC Um notebook para todas as cidades: a cidade é o widget, e a landing e o checkpoint saem dela.
+# MAGIC A tabela `clima_brasil.bronze.daily` é única e particionada por `cidade`; cada cidade só reescreve a sua partição.
+
+# COMMAND ----------
 from pyspark.sql import functions as F
 from pyspark.sql.types import *
 
@@ -13,9 +15,7 @@ LANDING    = f"/Volumes/clima_brasil/bronze/landing/openmeteo/cidade={CIDADE}"
 CHECKPOINT = f"/Volumes/clima_brasil/bronze/checkpoints/bronze_{CIDADE}"
 TABELA     = "clima_brasil.bronze.daily"
 
-# COMMAND ----------
-
-schema = StructType([
+SCHEMA = StructType([
     StructField("latitude",    DoubleType()),
     StructField("longitude",   DoubleType()),
     StructField("timezone",    StringType()),
@@ -35,25 +35,23 @@ schema = StructType([
 ])
 
 # COMMAND ----------
-
-spark.sql(f"""
-    CREATE TABLE IF NOT EXISTS {TABELA} (
-        cidade          STRING    COMMENT 'Nome da cidade (lowercase)',
-        data            DATE      COMMENT 'Data da observacao',
-        temp_max        DOUBLE    COMMENT 'Temperatura maxima diaria (Celsius)',
-        temp_min        DOUBLE    COMMENT 'Temperatura minima diaria (Celsius)',
-        precipitacao_mm DOUBLE    COMMENT 'Precipitacao total diaria (mm)',
-        latitude        DOUBLE,
-        longitude       DOUBLE,
-        _arquivo_origem STRING    COMMENT 'Caminho do arquivo JSON de origem',
-        _ingestao_ts    TIMESTAMP COMMENT 'Timestamp de ingestao no bronze'
-    )
-    USING DELTA
-    PARTITIONED BY (cidade)
-    COMMENT 'Bronze: dado cru Open-Meteo, um registro por dia por cidade'
-""")
-
-# COMMAND ----------
+def criar_tabela():
+    spark.sql(f"""
+        CREATE TABLE IF NOT EXISTS {TABELA} (
+            cidade          STRING    COMMENT 'Nome da cidade (lowercase)',
+            data            DATE      COMMENT 'Data da observacao',
+            temp_max        DOUBLE    COMMENT 'Temperatura maxima diaria (Celsius)',
+            temp_min        DOUBLE    COMMENT 'Temperatura minima diaria (Celsius)',
+            precipitacao_mm DOUBLE    COMMENT 'Precipitacao total diaria (mm)',
+            latitude        DOUBLE    COMMENT 'Latitude da grade da API (graus)',
+            longitude       DOUBLE    COMMENT 'Longitude da grade da API (graus)',
+            _arquivo_origem STRING    COMMENT 'Caminho do arquivo JSON de origem',
+            _ingestao_ts    TIMESTAMP COMMENT 'Timestamp de ingestao no bronze'
+        )
+        USING DELTA
+        PARTITIONED BY (cidade)
+        COMMENT 'Bronze: dado Open-Meteo explodido, um registro por dia por cidade'
+    """)
 
 def processar_batch(df_batch, epoch_id):
     df = (
@@ -76,59 +74,43 @@ def processar_batch(df_batch, epoch_id):
             F.col("_metadata.file_path").alias("_arquivo_origem"),
             F.current_timestamp().alias("_ingestao_ts"),
         )
+        .dropDuplicates(["cidade", "data"])
     )
-    (
-        df.write.format("delta")
-        .mode("overwrite")
-        .option("replaceWhere", f"cidade = '{CIDADE}'")
-        .saveAsTable(TABELA)
-    )
-    print(f"epoch {epoch_id}: escrito em {TABELA} [cidade={CIDADE}]")
+    (df.write.format("delta").mode("overwrite")
+       .option("replaceWhere", f"cidade = '{CIDADE}'")
+       .saveAsTable(TABELA))
+    print(f"epoch {epoch_id}: {df.count()} linhas gravadas em {TABELA} [cidade={CIDADE}]")
 
-# COMMAND ----------
-
-(
-    spark.readStream
-    .format("cloudFiles")
-    .option("cloudFiles.format", "json")
-    .option("cloudFiles.schemaLocation", CHECKPOINT + "/schema")
-    .option("multiLine", "true")
-    .schema(schema)
-    .load(LANDING)
-    .writeStream
-    .foreachBatch(processar_batch)
-    .option("checkpointLocation", CHECKPOINT + "/checkpoint")
-    .trigger(availableNow=True)
-    .start()
-    .awaitTermination()
-)
-
-n = spark.table(TABELA).filter(F.col("cidade") == CIDADE).count()
-print(f"Bronze confere OK: {n} linhas para cidade={CIDADE}")
-
-# COMMAND ----------
-
-# Batch: processa as outras 9 cidades (exceto manaus, que é o default do widget)
-cities = ["fortaleza","recife","salvador","brasilia","belo_horizonte","rio_de_janeiro","sao_paulo","curitiba","porto_alegre"]
-for c in cities:
-    globals()["CIDADE"] = c
-    LANDING_c    = f"/Volumes/clima_brasil/bronze/landing/openmeteo/cidade={c}"
-    CHECKPOINT_c = f"/Volumes/clima_brasil/bronze/checkpoints/bronze_{c}"
-    (
-        spark.readStream
-        .format("cloudFiles")
+def ingerir():
+    """Auto Loader: processa so os arquivos novos da landing da cidade e para."""
+    (spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        .option("cloudFiles.schemaLocation", CHECKPOINT_c + "/schema")
+        .option("cloudFiles.schemaLocation", CHECKPOINT + "/schema")
         .option("multiLine", "true")
-        .schema(schema)
-        .load(LANDING_c)
+        .schema(SCHEMA)
+        .load(LANDING)
         .writeStream
         .foreachBatch(processar_batch)
-        .option("checkpointLocation", CHECKPOINT_c + "/checkpoint")
+        .option("checkpointLocation", CHECKPOINT + "/checkpoint")
         .trigger(availableNow=True)
         .start()
-        .awaitTermination()
-    )
-    n = spark.table(TABELA).filter(f"cidade = '{c}'").count()
-    print(f"Bronze confere OK: {n} linhas para cidade={c}")
-print("TODAS AS 9 CIDADES PROCESSADAS NO BRONZE!")
+        .awaitTermination())
+
+def datas_na_landing():
+    """Datas distintas presentes nos JSONs da landing desta cidade."""
+    df = (spark.read.schema(SCHEMA).option("multiLine", "true")
+          .json(LANDING, recursiveFileLookup=True, pathGlobFilter="*.json"))
+    return df.select(F.explode("daily.time").alias("d")).distinct().count()
+
+def conferir_com_landing():
+    """A Bronze tem exatamente as datas distintas que a landing tem."""
+    na_landing = datas_na_landing()
+    na_bronze  = spark.table(TABELA).filter(F.col("cidade") == CIDADE).count()
+    print(f"datas distintas na landing={na_landing}  linhas na bronze={na_bronze}")
+    assert na_bronze == na_landing, f"Bronze ({na_bronze}) nao bate com a landing ({na_landing})"
+    print(f"Bronze confere com a landing  [{CIDADE}]")
+
+# COMMAND ----------
+criar_tabela()
+ingerir()
+conferir_com_landing()
