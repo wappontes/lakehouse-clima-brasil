@@ -13,7 +13,7 @@
 | DQ: regras, violações, ação | `notebooks/03_silver.py` (lista `REGRAS`) e tabela abaixo |
 | Gold × Silver | `notebooks/04_gold.sql`: `raise_error` se linhas ou somas não baterem |
 | Job verde | `docs/images/job_run.png` |
-| Dashboard (extra) | `dashboard_verao_brasil.lvdash.json` |
+| Dashboard (extra) | recurso `dashboards` no `databricks.yml` + `docs/images/dashboard.png` |
 
 ## Camadas
 
@@ -74,7 +74,9 @@ Só o verão 2023 (dez/2023 a fev/2024) é completo, então a comparação entre
 
 ## Dashboard (extra)
 
-`dashboard_verao_brasil.lvdash.json` é o export do dashboard AI/BI publicado no workspace: dois datasets (`verao_temperatura` e `verao_chuva`, das tabelas Gold), dois gráficos de barras e duas tabelas de ranking. As queries usam só verões completos (`qtd_dias >= 90`), como os rankings do `04_gold.sql`, então hoje o dashboard mostra o verão 2023.
+O dashboard AI/BI é um recurso do bundle (`resources.dashboards` no `databricks.yml`) e é criado pelo `bundle deploy` a partir de `dashboard_verao_brasil.lvdash.json`. Ele tem dois datasets (`verao_temperatura` e `verao_chuva`, das tabelas Gold), dois gráficos de barras e duas tabelas de ranking. O warehouse é achado pelo nome (`lookup`), então nenhum ID do workspace fica no repositório. As queries usam só verões completos (`qtd_dias >= 90`), como os rankings do `04_gold.sql`, então hoje o dashboard mostra o verão 2023.
+
+![Dashboard Verões no Brasil](docs/images/dashboard.png)
 
 ## Limitações
 
