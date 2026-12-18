@@ -43,7 +43,9 @@
 | Chuva nula | Fica, com `dq_precip_nula = true` (o valor continua nulo, não vira 0) |
 | Chuva acima de 300 mm/dia | Fica, com `dq_chuva_extrema = true` |
 
-O notebook imprime a contagem de violações de cada regra a cada execução. Contagens do último run completo: _preencher após o run_.
+O notebook imprime a contagem de violações de cada regra a cada execução. No run completo do Job de 17/12/2026: **7.310 linhas lidas, 0 violações em todas as regras**, e 7.310 linhas seguiram para a Silver. O perfil da Bronze confirmou o mesmo: 0 nulos em temperatura e chuva, 0 duplicados pela chave, temperatura entre 0,5 e 40 °C e chuva máxima de 136,9 mm. Zero violações é o resultado real dos dados, e as regras continuam valendo para novas cargas.
+
+**Idempotência:** no mesmo run, `MERGE 1: 7310 linhas | MERGE 2: 0 linhas`, e a conferência Silver × Bronze deu 7.310 = 7.310. O MERGE 1 mexeu em linhas porque a extração do dia trouxe uma versão nova (a data de hoje).
 
 ## Como rodar
 
@@ -60,7 +62,12 @@ Rodar de novo prova a idempotência: extração "sem novidade", Bronze sem arqui
 
 ## Resultados
 
-_Preencher após o run, com os números da Gold._
+Só o verão 2023 (dez/2023 a fev/2024) é completo, então a comparação entre cidades vale para ele.
+
+- **Mais quentes (temperatura média):** Manaus 28,17 °C, Fortaleza 28,06 °C e Recife 27,32 °C. A mais fria é Curitiba, com 21,83 °C.
+- **Mais chuvosos (chuva acumulada):** Belo Horizonte 541,7 mm, Brasília 524,9 mm e Manaus 517,9 mm. O menos chuvoso é Recife, com 322,2 mm.
+- Quente e chuvoso são perguntas diferentes: Manaus aparece nas duas listas, mas o litoral nordestino é quente e relativamente seco no verão, e o centro-sudeste é mais frio e muito chuvoso.
+- A Gold confere com a Silver (linhas e somas) e o `raise_error` não disparou.
 
 ## Limitações
 
