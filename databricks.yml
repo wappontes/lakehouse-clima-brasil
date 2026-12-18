@@ -1,54 +1,157 @@
 bundle:
   name: lakehouse-clima-brasil
 
-variables:
-  cidades:
-    default: "manaus,belem,fortaleza,recife,salvador,brasilia,belo_horizonte,rio_de_janeiro,sao_paulo,porto_alegre"
-    description: "Cidades a processar (separadas por virgula)"
-
 targets:
   dev:
     mode: development
     default: true
-    workspace:
-      host: https://<seu-workspace>.cloud.databricks.com
+    # O host do workspace fica no perfil da CLI (databricks auth login), nunca aqui.
 
 resources:
   jobs:
     pipeline_clima_brasil:
-      name: "pipeline-clima-brasil"
+      name: pipeline-clima-brasil
       description: "ETL completo: Landing -> Bronze -> Silver -> Gold"
+      max_concurrent_runs: 1
 
+      # Agendamento PAUSADO de proposito (nao consome a cota). Para ligar: UNPAUSED + deploy.
       schedule:
         quartz_cron_expression: "0 0 6 1 1,7 ?"
-        timezone_id: "America/Sao_Paulo"
+        timezone_id: America/Sao_Paulo
         pause_status: PAUSED
 
+      # Parametro do Job: chega a todas as tasks como widget de mesmo nome
+      parameters:
+        - name: cidades
+          default: "manaus,fortaleza,recife,salvador,brasilia,belo_horizonte,rio_de_janeiro,sao_paulo,curitiba,porto_alegre"
+
       tasks:
-        - task_key: extract
+        - task_key: extract_manaus
+          max_retries: 2
+          min_retry_interval_millis: 60000
           notebook_task:
-            notebook_path: /Workspace/Users/<usuario>/Drafts/lakehouse-clima-brasil/notebooks/01_extract
-            base_parameters:
-              cidades: ${var.cidades}
-
-        - task_key: bronze
-          depends_on:
-            - task_key: extract
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "manaus" }
+        - task_key: extract_fortaleza
+          max_retries: 2
+          min_retry_interval_millis: 60000
           notebook_task:
-            notebook_path: /Workspace/Users/<usuario>/Drafts/lakehouse-clima-brasil/notebooks/02_bronze
-            base_parameters:
-              cidade: "manaus"
-
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "fortaleza" }
+        - task_key: extract_recife
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "recife" }
+        - task_key: extract_salvador
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "salvador" }
+        - task_key: extract_brasilia
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "brasilia" }
+        - task_key: extract_belo_horizonte
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "belo_horizonte" }
+        - task_key: extract_rio_de_janeiro
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "rio_de_janeiro" }
+        - task_key: extract_sao_paulo
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "sao_paulo" }
+        - task_key: extract_curitiba
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "curitiba" }
+        - task_key: extract_porto_alegre
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+            base_parameters: { cidade: "porto_alegre" }
+        - task_key: bronze_manaus
+          depends_on: [{ task_key: extract_manaus }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "manaus" }
+        - task_key: bronze_fortaleza
+          depends_on: [{ task_key: extract_fortaleza }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "fortaleza" }
+        - task_key: bronze_recife
+          depends_on: [{ task_key: extract_recife }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "recife" }
+        - task_key: bronze_salvador
+          depends_on: [{ task_key: extract_salvador }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "salvador" }
+        - task_key: bronze_brasilia
+          depends_on: [{ task_key: extract_brasilia }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "brasilia" }
+        - task_key: bronze_belo_horizonte
+          depends_on: [{ task_key: extract_belo_horizonte }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "belo_horizonte" }
+        - task_key: bronze_rio_de_janeiro
+          depends_on: [{ task_key: extract_rio_de_janeiro }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "rio_de_janeiro" }
+        - task_key: bronze_sao_paulo
+          depends_on: [{ task_key: extract_sao_paulo }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "sao_paulo" }
+        - task_key: bronze_curitiba
+          depends_on: [{ task_key: extract_curitiba }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "curitiba" }
+        - task_key: bronze_porto_alegre
+          depends_on: [{ task_key: extract_porto_alegre }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters: { cidade: "porto_alegre" }
         - task_key: silver
           depends_on:
-            - task_key: bronze
+            - task_key: bronze_manaus
+            - task_key: bronze_fortaleza
+            - task_key: bronze_recife
+            - task_key: bronze_salvador
+            - task_key: bronze_brasilia
+            - task_key: bronze_belo_horizonte
+            - task_key: bronze_rio_de_janeiro
+            - task_key: bronze_sao_paulo
+            - task_key: bronze_curitiba
+            - task_key: bronze_porto_alegre
           notebook_task:
-            notebook_path: /Workspace/Users/<usuario>/Drafts/lakehouse-clima-brasil/notebooks/03_silver
-            base_parameters:
-              cidade: "manaus"
+            notebook_path: ./notebooks/03_silver.py
 
         - task_key: gold
-          depends_on:
-            - task_key: silver
+          depends_on: [{ task_key: silver }]
           notebook_task:
-            notebook_path: /Workspace/Users/<usuario>/Drafts/lakehouse-clima-brasil/notebooks/04_gold
+            notebook_path: ./notebooks/04_gold.sql
