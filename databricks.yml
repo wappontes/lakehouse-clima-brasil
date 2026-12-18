@@ -1,6 +1,17 @@
 bundle:
   name: lakehouse-clima-brasil
 
+variables:
+  warehouse_dashboard:
+    description: SQL Warehouse que executa as queries do dashboard
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+# O JSON do dashboard e lido pelo recurso abaixo; nao precisa ser copiado como arquivo comum.
+sync:
+  exclude:
+    - dashboard_verao_brasil.lvdash.json
+
 targets:
   dev:
     mode: development
@@ -8,6 +19,15 @@ targets:
     # O host do workspace fica no perfil da CLI (databricks auth login), nunca aqui.
 
 resources:
+  dashboards:
+    verao_brasil:
+      display_name: Verao Brasil - Temperatura e Chuva
+      file_path: ./dashboard_verao_brasil.lvdash.json
+      warehouse_id: ${var.warehouse_dashboard}
+      dataset_catalog: clima_brasil
+      dataset_schema: gold
+      embed_credentials: true
+
   jobs:
     pipeline_clima_brasil:
       name: pipeline-clima-brasil
