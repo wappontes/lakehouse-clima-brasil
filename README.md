@@ -47,6 +47,8 @@ O notebook imprime a contagem de violações de cada regra a cada execução. No
 
 **Idempotência:** no mesmo run, `MERGE 1: 7310 linhas | MERGE 2: 0 linhas`, e a conferência Silver × Bronze deu 7.310 = 7.310. O MERGE 1 mexeu em linhas porque a extração do dia trouxe uma versão nova (a data de hoje).
 
+**2º run do Job (mesmo dia, 22 tasks verdes):** a extração saiu com "sem novidade" (conferido em `extract_manaus`), a Bronze não processou arquivo novo (`datas distintas na landing=731  linhas na bronze=731` em `bronze_manaus`), a Silver leu 0 linhas (`MERGE 1: 0 linhas | MERGE 2: 0 linhas`) e Silver × Bronze continuou em 7.310 = 7.310.
+
 ## Como rodar
 
 Requisitos: Databricks Free Edition, [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) e este repositório clonado.
