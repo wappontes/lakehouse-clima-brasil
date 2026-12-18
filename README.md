@@ -13,6 +13,7 @@
 | DQ: regras, violações, ação | `notebooks/03_silver.py` (lista `REGRAS`) e tabela abaixo |
 | Gold × Silver | `notebooks/04_gold.sql`: `raise_error` se linhas ou somas não baterem |
 | Job verde | `docs/images/job_run.png` |
+| Dashboard (extra) | `dashboard_verao_brasil.lvdash.json` |
 
 ## Camadas
 
@@ -70,6 +71,10 @@ Só o verão 2023 (dez/2023 a fev/2024) é completo, então a comparação entre
 - **Mais chuvosos (chuva acumulada):** Belo Horizonte 541,7 mm, Brasília 524,9 mm e Manaus 517,9 mm. O menos chuvoso é Recife, com 322,2 mm.
 - Quente e chuvoso são perguntas diferentes: Manaus aparece nas duas listas, mas o litoral nordestino é quente e relativamente seco no verão, e o centro-sudeste é mais frio e muito chuvoso.
 - A Gold confere com a Silver (linhas e somas) e o `raise_error` não disparou.
+
+## Dashboard (extra)
+
+`dashboard_verao_brasil.lvdash.json` é o export do dashboard AI/BI publicado no workspace: dois datasets (`verao_temperatura` e `verao_chuva`, das tabelas Gold), dois gráficos de barras e duas tabelas de ranking. Atenção: as queries do dashboard comparam os dois últimos anos-verão (2023 e 2024), e o verão 2024 tem só dezembro. Para uma comparação justa, filtre `qtd_dias >= 90`, como fazem os rankings do `04_gold.sql`.
 
 ## Limitações
 

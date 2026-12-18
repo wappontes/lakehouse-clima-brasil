@@ -1,0 +1,485 @@
+{
+  "datasets": [
+    {
+      "name": "verao_chuva",
+      "displayName": "Verão – Chuva (top 10 cidades, últimos 2 anos)",
+      "config": {
+        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, chuva_total_mm, chuva_media_dia_mm, qtd_dias, dias_com_chuva\n  FROM clima_brasil.gold.verao_chuva\n  WHERE ano_verao >= (SELECT MAX(ano_verao) - 1 FROM clima_brasil.gold.verao_chuva)\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY SUM(chuva_total_mm) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.chuva_total_mm, u.chuva_media_dia_mm, u.qtd_dias, u.dias_com_chuva,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.chuva_total_mm DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
+        "measures": [
+          {
+            "displayName": "Chuva Total (mm)",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            },
+            "synonyms": [
+              "precipitação",
+              "precipitacao"
+            ],
+            "name": "chuva_total",
+            "expr": "SUM(chuva_total_mm)"
+          },
+          {
+            "name": "chuva_media_dia",
+            "expr": "AVG(chuva_media_dia_mm)",
+            "displayName": "Chuva Média por Dia (mm)",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          },
+          {
+            "name": "dias_com_chuva",
+            "expr": "SUM(dias_com_chuva)",
+            "displayName": "Dias com Chuva"
+          },
+          {
+            "name": "qtd_dias",
+            "expr": "SUM(qtd_dias)",
+            "displayName": "Dias de Verão"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Chuva total de verão (DJF) das 10 cidades mais chuvosas do Brasil nos 2 últimos anos-verão (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
+        "dimensions": [
+          {
+            "name": "cidade",
+            "expr": "cidade"
+          },
+          {
+            "name": "ano_verao",
+            "expr": "ano_verao",
+            "comment": "Ano-verão (Dez N + Jan/Fev N+1)"
+          },
+          {
+            "name": "ranking",
+            "expr": "ranking",
+            "comment": "Posição no ranking de chuva total dentro do ano-verão"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verao_temperatura",
+      "displayName": "Verão – Temperatura (top 10 cidades, últimos 2 anos)",
+      "config": {
+        "source": "WITH ultimos AS (\n  SELECT cidade, ano_verao, temp_max_media, temp_min_media, temp_media, qtd_dias\n  FROM clima_brasil.gold.verao_temperatura\n  WHERE ano_verao >= (SELECT MAX(ano_verao) - 1 FROM clima_brasil.gold.verao_temperatura)\n), top10 AS (\n  SELECT cidade FROM ultimos GROUP BY cidade ORDER BY AVG(temp_media) DESC LIMIT 10\n) SELECT u.cidade, u.ano_verao, u.temp_max_media, u.temp_min_media, u.temp_media, u.qtd_dias,\n       RANK() OVER (PARTITION BY u.ano_verao ORDER BY u.temp_media DESC) AS ranking\nFROM ultimos u JOIN top10 t ON u.cidade = t.cidade",
+        "measures": [
+          {
+            "name": "temperatura_media",
+            "expr": "AVG(temp_media)",
+            "displayName": "Temperatura Média (°C)",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          },
+          {
+            "name": "temperatura_max_media",
+            "expr": "AVG(temp_max_media)",
+            "displayName": "Temp. Máx. Média (°C)",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          },
+          {
+            "name": "temperatura_min_media",
+            "expr": "AVG(temp_min_media)",
+            "displayName": "Temp. Mín. Média (°C)",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          },
+          {
+            "name": "qtd_dias",
+            "expr": "SUM(qtd_dias)",
+            "displayName": "Dias de Verão"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Temperatura média de verão (DJF) das 10 cidades mais quentes do Brasil nos 2 últimos anos-verão (verão = Dez do ano N + Jan/Fev do ano N+1). Ranking por ano-verão.",
+        "dimensions": [
+          {
+            "name": "cidade",
+            "expr": "cidade"
+          },
+          {
+            "name": "ano_verao",
+            "expr": "ano_verao",
+            "comment": "Ano-verão (Dez N + Jan/Fev N+1)"
+          },
+          {
+            "name": "ranking",
+            "expr": "ranking",
+            "comment": "Posição no ranking de temperatura média dentro do ano-verão"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "0e2a1210",
+      "displayName": "DashBoard",
+      "layout": [
+        {
+          "widget": {
+            "name": "texto_intro",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "# Verões no Brasil – Cidades Mais Quentes e Chuvosas\n",
+                    "Compara os **2 últimos anos-verão** (verão = dezembro do ano N + janeiro e fevereiro do ano N+1) das cidades brasileiras. O gráfico e a tabela de temperatura mostram as **10 cidades mais quentes** (por temperatura média de verão); o de chuva, as **10 cidades mais chuvosas** (por chuva total acumulada). Em cada gráfico, as barras comparam os dois anos para a mesma cidade.\n",
+                    "\n",
+                    "*Fonte: `clima_brasil.gold.verao_temperatura` e `clima_brasil.gold.verao_chuva`*"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_temp_top10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "verao_temperatura",
+                  "fields": [
+                    {
+                      "name": "ano_verao",
+                      "expression": "`ano_verao`"
+                    },
+                    {
+                      "name": "cidade",
+                      "expression": "`cidade`"
+                    },
+                    {
+                      "name": "measure(temperatura_media)",
+                      "expression": "MEASURE(`temperatura_media`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Top 10 Cidades Mais Quentes – Comparação entre Anos",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "cidade",
+                  "displayName": "cidade",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(temperatura_media)",
+                  "displayName": "temperatura_media",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ano_verao",
+                  "displayName": "ano_verao",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_chuva_top10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "verao_chuva",
+                  "fields": [
+                    {
+                      "name": "ano_verao",
+                      "expression": "`ano_verao`"
+                    },
+                    {
+                      "name": "cidade",
+                      "expression": "`cidade`"
+                    },
+                    {
+                      "name": "measure(chuva_total)",
+                      "expression": "MEASURE(`chuva_total`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Top 10 Cidades Mais Chuvosas – Comparação entre Anos",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "cidade",
+                  "displayName": "cidade",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(chuva_total)",
+                  "displayName": "chuva_total",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ano_verao",
+                  "displayName": "ano_verao",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tabela_rank_temp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "verao_temperatura",
+                  "fields": [
+                    {
+                      "name": "ranking",
+                      "expression": "`ranking`"
+                    },
+                    {
+                      "name": "cidade",
+                      "expression": "`cidade`"
+                    },
+                    {
+                      "name": "ano_verao",
+                      "expression": "`ano_verao`"
+                    },
+                    {
+                      "name": "measure(temperatura_media)",
+                      "expression": "MEASURE(`temperatura_media`)"
+                    },
+                    {
+                      "name": "measure(temperatura_max_media)",
+                      "expression": "MEASURE(`temperatura_max_media`)"
+                    },
+                    {
+                      "name": "measure(temperatura_min_media)",
+                      "expression": "MEASURE(`temperatura_min_media`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Ranking – Temperatura Média por Cidade e Verão"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "ranking"
+                  },
+                  {
+                    "fieldName": "cidade"
+                  },
+                  {
+                    "fieldName": "ano_verao"
+                  },
+                  {
+                    "fieldName": "measure(temperatura_media)"
+                  },
+                  {
+                    "fieldName": "measure(temperatura_max_media)"
+                  },
+                  {
+                    "fieldName": "measure(temperatura_min_media)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "tabela_rank_chuva",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "verao_chuva",
+                  "fields": [
+                    {
+                      "name": "ranking",
+                      "expression": "`ranking`"
+                    },
+                    {
+                      "name": "cidade",
+                      "expression": "`cidade`"
+                    },
+                    {
+                      "name": "ano_verao",
+                      "expression": "`ano_verao`"
+                    },
+                    {
+                      "name": "measure(chuva_total)",
+                      "expression": "MEASURE(`chuva_total`)"
+                    },
+                    {
+                      "name": "measure(chuva_media_dia)",
+                      "expression": "MEASURE(`chuva_media_dia`)"
+                    },
+                    {
+                      "name": "measure(dias_com_chuva)",
+                      "expression": "MEASURE(`dias_com_chuva`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Ranking – Chuva Total por Cidade e Verão"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "ranking"
+                  },
+                  {
+                    "fieldName": "cidade"
+                  },
+                  {
+                    "fieldName": "ano_verao"
+                  },
+                  {
+                    "fieldName": "measure(chuva_total)"
+                  },
+                  {
+                    "fieldName": "measure(chuva_media_dia)"
+                  },
+                  {
+                    "fieldName": "measure(dias_com_chuva)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 9
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
